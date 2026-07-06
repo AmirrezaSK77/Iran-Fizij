@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>🚗 ایران گیم · شهر آزاد · نسخه حرفه‌ای</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            overflow: hidden;
+            background: #0a0a0a;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            touch-action: none;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #score-board {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(10, 20, 10, 0.85);
+            backdrop-filter: blur(10px);
+            color: #ffd700;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 12px 30px;
+            border-radius: 60px;
+            border: 2px solid #ffd700;
+            box-shadow: 0 4px 30px rgba(255, 215, 0, 0.2);
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+            letter-spacing: 2px;
+            pointer-events: none;
+            z-index: 20;
+        }
+        #speed-meter {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 8px 24px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: bold;
+            display: none;
+            z-index: 20;
+        }
+        #speed-meter span {
+            color: #ffd700;
+        }
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            display: grid;
+            grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px 60px;
+            gap: 6px;
+            pointer-events: none;
+            z-index: 20;
+        }
+        #controls button {
+            pointer-events: auto;
+            background: rgba(20, 40, 20, 0.8);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 215, 0, 0.4);
+            border-radius: 18px;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-shadow: 0 2px 4px #00000088;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.5), 0 8px 20px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: 0.06s linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            width: 60px;
+            height: 60px;
+        }
+        #controls button:active {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.5);
+        }
+        #controls .jump-btn {
+            grid-column: 2;
+            grid-row: 1;
+            background: rgba(200, 120, 40, 0.85);
+            border-color: #ffd700;
+            font-size: 2rem;
+        }
+        #controls .up-btn { grid-column: 2; grid-row: 2; }
+        #controls .left-btn { grid-column: 1; grid-row: 2; }
+        #controls .right-btn { grid-column: 3; grid-row: 2; }
+        #controls .down-btn { grid-column: 2; grid-row: 3; }
+        #controls .exit-btn {
+            grid-column: 2;
+            grid-row: 1;
+            background: rgba(200, 50, 50, 0.85);
+            border-color: #ff4444;
+            font-size: 1.2rem;
+            display: none;
+        }
+        #message {
+            position: absolute;
+            bottom: 180px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            color: #d4edc9;
+            padding: 8px 24px;
+            border-radius: 60px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            pointer-events: none;
+            white-space: nowrap;
+            font-weight: 600;
+            transition: 0.3s;
+            z-index: 20;
+        }
+        #toast {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            color: #ffd700;
+            padding: 12px 30px;
+            border-radius: 60px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            border: 2px solid #ffd700;
+            box-shadow: 0 8px 30px rgba(255, 215, 0, 0.2);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            text-align: center;
+            z-index: 30;
+        }
+        #toast.show {
+            opacity: 1;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            pointer-events: auto;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: linear-gradient(145deg, #1a2a1a, #0d1a0d);
+            border: 2px solid #ffd700;
+            border-radius: 40px;
+            padding: 30px 40px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: #f5f5dc;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            pointer-events: auto;
+        }
+        .modal-box h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #ffd700;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+            padding-bottom: 10px;
+        }
+        .car-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.05);
+            padding: 12px 18px;
+            border-radius: 20px;
+            margin: 8px 0;
+            border: 1px solid rgba(255, 215, 0, 0.1);
+            transition: 0.3s;
+        }
+        .car-item:hover {
+            background: rgba(255, 215, 0, 0.05);
+            border-color: rgba(255, 215, 0, 0.3);
+        }
+        .car-item .info {
+            flex: 1;
+        }
+        .car-item .info strong {
+            color: #ffd700;
+            font-size: 1.2rem;
+        }
+        .car-item .info span {
+            display: block;
+            font-size: 0.85rem;
+            color: #b0d0b0;
+        }
+        .car-item .price {
+            color: #ffd700;
+            font-weight: bold;
+            margin: 0 15px;
+        }
+        .car-item button {
+            background: linear-gradient(145deg, #ffd700, #f0c000);
+            border: none;
+            color: #1a2a1a;
+            font-weight: bold;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.2);
+        }
+        .car-item button:active {
+            transform: scale(0.95);
+        }
+        .car-item button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .close-modal {
+            display: block;
+            margin: 20px auto 0;
+            background: linear-gradient(145deg, #8b3a3a, #6a2a2a);
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 10px 30px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            border: 1px solid #cc6a6a;
+            transition: 0.2s;
+        }
+        .close-modal:active {
+            transform: scale(0.95);
+        }
+        @media (max-width: 600px) {
+            #controls { left: 12px; bottom: 16px; gap: 4px; }
+            #controls button { width: 50px; height: 50px; font-size: 1.4rem; border-radius: 14px; }
+            #score-board { font-size: 1.4rem; padding: 6px 18px; top: 12px; right: 12px; }
+            #message { font-size: 0.7rem; bottom: 160px; padding: 4px 16px; }
+            .modal-box { padding: 20px; }
+            #speed-meter { bottom: 100px; font-size: 0.8rem; padding: 4px 16px; }
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffd700;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div id="score-board">🪙 <span id="scoreDisplay">۰</span></div>
+        <div id="speed-meter">🚀 سرعت: <span id="speedDisplay">۰</span></div>
+        <div id="controls">
+            <button class="jump-btn" id="jumpBtn">⏫️</button>
+            <button class="exit-btn" id="exitBtn">🚪 خروج</button>
+            <button class="up-btn" id="upBtn">⬆️</button>
+            <button class="left-btn" id="leftBtn">⬅️</button>
+            <button class="right-btn" id="rightBtn">➡️</button>
+            <button class="down-btn" id="downBtn">⬇️</button>
+        </div>
+        <div id="message">🚗 به ایران گیم خوش آمدی! جعبه‌های آبی رو پیدا کن 🪙</div>
+        <div id="toast"></div>
+    </div>
+
+    <div class="modal-overlay" id="shopModal">
+        <div class="modal-box">
+            <h2>🏪 نمایشگاه ماشین</h2>
+            <div id="shopList"></div>
+            <button class="close-modal" id="closeShop">بستن</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="garageModal">
+        <div class="modal-box">
+            <h2>🚘 گاراژ من</h2>
+            <div id="garageList"></div>
+            <button class="close-modal" id="closeGarage">بستن</button>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.126.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.126.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+
+        // ---- DOM refs ----
+        const scoreSpan = document.getElementById('scoreDisplay');
+        const speedSpan = document.getElementById('speedDisplay');
+        const speedMeter = document.getElementById('speed-meter');
+        const messageEl = document.getElementById('message');
+        const toastEl = document.getElementById('toast');
+        const jumpBtn = document.getElementById('jumpBtn');
+        const exitBtn = document.getElementById('exitBtn');
+        const upBtn = document.getElementById('upBtn');
+        const downBtn = document.getElementById('downBtn');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const shopModal = document.getElementById('shopModal');
+        const garageModal = document.getElementById('garageModal');
+        const shopList = document.getElementById('shopList');
+        const garageList = document.getElementById('garageList');
+        const closeShop = document.getElementById('closeShop');
+        const closeGarage = document.getElementById('closeGarage');
+
+        // ---- داده ماشین‌ها با مشخصات پیشرفته ----
+        const CARS_DATA = [
+            { id: 'pride', name: 'پراید', speed: 80, brake: 60, power: 40, price: 6000, color: 0x4a7a9c, weight: 0.8, drift: 0.95 },
+            { id: 'quick', name: 'کوییک', speed: 100, brake: 70, power: 60, price: 8000, color: 0xbf4a4a, weight: 0.7, drift: 0.90 },
+            { id: 'peugeot405', name: 'پژو ۴۰۵', speed: 130, brake: 100, power: 80, price: 16000, color: 0x3a6a8a, weight: 1.2, drift: 0.85 },
+            { id: 'samand', name: 'سمند سورن', speed: 120, brake: 90, power: 75, price: 13000, color: 0x6a8a5a, weight: 1.0, drift: 0.88 },
+            { id: 'mvm530', name: 'ام وی ام ۵۳۰', speed: 110, brake: 80, power: 70, price: 12000, color: 0x8a6e4b, weight: 0.9, drift: 0.92 },
+            { id: 'duster', name: 'داستر', speed: 150, brake: 120, power: 100, price: 22000, color: 0xcc6633, weight: 1.3, drift: 0.80 },
+            { id: 'tiggo', name: 'تیگو ۷', speed: 140, brake: 110, power: 90, price: 20000, color: 0x3366cc, weight: 1.1, drift: 0.82 }
+        ];
+
+        // ---- وضعیت بازی ----
+        let coins = 5000;
+        let ownedCars = ['pride'];
+        let currentCarId = 'pride';
+        let isDriving = false;
+
+        // ---- Three.js صحنه ----
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.Fog(0x87CEEB, 60, 120);
+
+        // ---- دوربین ----
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(8, 10, 14);
+
+        // ---- رندرر با کیفیت بالا ----
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: "high-performance"
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        const canvas = renderer.domElement;
+        canvas.id = 'gameCanvas';
+        document.body.prepend(canvas);
+
+        // ---- پست‌پروسس ----
+        const composer = new EffectComposer(renderer);
+        const renderPass = new RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        // بلوم (نورپردازی خیره‌کننده)
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.3, // intensity
+            0.2, // radius
+            0.1  // threshold
+        );
+        composer.addPass(bloomPass);
+
+        // آنتی‌آلیاسینگ
+        const smaaPass = new SMAAPass(
+            window.innerWidth * renderer.getPixelRatio(),
+            window.innerHeight * renderer.getPixelRatio()
+        );
+        composer.addPass(smaaPass);
+
+        // ---- نورپردازی پیشرفته ----
+        // نور محیط با رنگ گرم
+        const ambient = new THREE.AmbientLight(0x404060, 0.4);
+        scene.add(ambient);
+
+        // نور خورشید (جهت‌دار با سایه)
+        const sunLight = new THREE.DirectionalLight(0xffeedd, 1.5);
+        sunLight.position.set(30, 40, 20);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 0.1;
+        sunLight.shadow.camera.far = 100;
+        sunLight.shadow.camera.left = -50;
+        sunLight.shadow.camera.right = 50;
+        sunLight.shadow.camera.top = 50;
+        sunLight.shadow.camera.bottom = -50;
+        sunLight.shadow.bias = -0.001;
+        scene.add(sunLight);
+
+        // نور پرکننده
+        const fillLight = new THREE.DirectionalLight(0x8888ff, 0.3);
+        fillLight.position.set(-20, 20, -20);
+        scene.add(fillLight);
+
+        // نور زیرین برای جزئیات
+        const rimLight = new THREE.DirectionalLight(0x446688, 0.2);
+        rimLight.position.set(0, -10, 0);
+        scene.add(rimLight);
+
+        // ---- هلی (نور خورشید) ----
+        const hemiLight = new THREE.HemisphereLight(0x87CEEB, 0x3a5a3a, 0.6);
+        scene.add(hemiLight);
+
+        // ---- سیستم روز/شب ----
+        let timeOfDay = 0;
+        const DAY_LENGTH = 600; // فریم‌ها
+
+        // ---- تکسچرها ----
+        const textureLoader = new THREE.TextureLoader();
+
+        // ایجاد تکسچر گرید برای زمین
+        function createGridTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // پس‌زمینه
+            ctx.fillStyle = '#4a7a4a';
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // خطوط
+            ctx.strokeStyle = '#3a6a3a';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 512; i += 32) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, 512);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(512, i);
+                ctx.stroke();
+            }
+            
+            // لکه‌های تصادفی
+            for (let i = 0; i < 200; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const r = 2 + Math.random() * 8;
+                const alpha = 0.1 + Math.random() * 0.3;
+                ctx.fillStyle = `rgba(60, 100, 60, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createBuildingTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            // رنگ پایه
+            const colors = [
+                '#8a7a6a', '#9a8a7a', '#7a8a7a', '#aa9a8a',
+                '#8a9a7a', '#7a7a8a', '#9a8a8a'
+            ];
+            ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+            ctx.fillRect(0, 0, 256, 256);
+            
+            // پنجره‌ها
+            ctx.fillStyle = 'rgba(200, 220, 255, 0.6)';
+            for (let i = 0; i < 256; i += 32) {
+                for (let j = 0; j < 256; j += 32) {
+                    if (Math.random() > 0.3) {
+                        ctx.fillRect(i + 4, j + 4, 24, 24);
+                    }
+                }
+            }
+            
+            // خطوط افقی
+            ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 256; i += 32) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(256, i);
+                ctx.stroke();
+            }
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const groundTexture = createGridTexture();
+        groundTexture.wrapS = THREE.RepeatWrapping;
+        groundTexture.wrapT = THREE.RepeatWrapping;
+        groundTexture.repeat.set(20, 20);
+
+        // ---- زمین با تکسچر ----
+        const groundGeom = new THREE.PlaneGeometry(150, 150);
+        const groundMat = new THREE.MeshStandardMaterial({
+            map: groundTexture,
+            roughness: 0.9,
+            metalness: 0.0,
+            color: 0x6f8f6f
+        });
+        const ground = new THREE.Mesh(groundGeom, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.set(0, -0.5, 0);
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // ---- خیابان‌ها ----
+        function createRoadTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#4a5a4a';
+            ctx.fillRect(0, 0, 256, 256);
+            
+            // خط وسط
+            ctx.strokeStyle = '#ffdd44';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([20, 30]);
+            ctx.beginPath();
+            ctx.moveTo(128, 0);
+            ctx.lineTo(128, 256);
+            ctx.stroke();
+            
+            // خطوط کناری
+            ctx.strokeStyle = '#ffffff88';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(10, 0);
+            ctx.lineTo(10, 256);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(246, 0);
+            ctx.lineTo(246, 256);
+            ctx.stroke();
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const roadTexture = createRoadTexture();
+        roadTexture.wrapS = THREE.RepeatWrapping;
+        roadTexture.wrapT = THREE.RepeatWrapping;
+        roadTexture.repeat.set(1, 10);
+
+        function addStreet(x, z, angle) {
+            const mat = new THREE.MeshStandardMaterial({
+                map: roadTexture,
+                roughness: 0.8,
+                metalness: 0.1
+            });
+            const street = new THREE.Mesh(new THREE.PlaneGeometry(4, 60), mat);
+            street.rotation.x = -Math.PI / 2;
+            street.rotation.z = angle;
+            street.position.set(x, -0.45, z);
+            street.receiveShadow = true;
+            scene.add(street);
+        }
+        addStreet(0, 0, 0);
+        addStreet(0, 0, Math.PI/2);
+
+        // ---- ساختمان‌ها با تکسچر ----
+        const obstacles = [];
+        
+        function addBuilding(x, z, w, h, d, color) {
+            const tex = createBuildingTexture();
+            const mat = new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: 0.7,
+                metalness: 0.1,
+                color: color
+            });
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            mesh.position.set(x, h/2 - 0.5, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            
+            // ذخیره برای برخورد
+            obstacles.push({
+                mesh: mesh,
+                x: x,
+                z: z,
+                halfWidth: w/2,
+                halfDepth: d/2
+            });
+            
+            return mesh;
+        }
+
+        const buildingColors = [0x8fbc8f, 0xcd853f, 0x7a8b8b, 0xb0a090, 0x9acd32, 0x8a7a6a, 0x6a8a7a];
+        for (let i = 0; i < 50; i++) {
+            const x = (Math.random() - 0.5) * 80;
+            const z = (Math.random() - 0.5) * 80;
+            if (Math.abs(x) < 8 && Math.abs(z) < 8) continue;
+            const w = 0.8 + Math.random() * 1.5;
+            const h = 0.8 + Math.random() * 3.5;
+            const d = 0.8 + Math.random() * 1.5;
+            const col = buildingColors[Math.floor(Math.random() * buildingColors.length)];
+            addBuilding(x, z, w, h, d, col);
+        }
+
+        // ---- فروشگاه‌ها ----
+        const shopPositions = [];
+        for (let i = 0; i < 3; i++) {
+            let x, z, tooClose = true;
+            let attempts = 0;
+            while (tooClose && attempts < 100) {
+                x = (Math.random() - 0.5) * 50;
+                z = (Math.random() - 0.5) * 50;
+                tooClose = shopPositions.some(p => Math.hypot(p.x - x, p.z - z) < 10) || 
+                          (Math.abs(x) < 6 && Math.abs(z) < 6);
+                attempts++;
+            }
+            shopPositions.push({ x, z });
+            
+            const shopMat = new THREE.MeshStandardMaterial({
+                color: 0xcc8844,
+                roughness: 0.6,
+                metalness: 0.2
+            });
+            const shopMesh = new THREE.Mesh(new THREE.BoxGeometry(3, 2.5, 3), shopMat);
+            shopMesh.position.set(x, 0.8, z);
+            shopMesh.castShadow = true;
+            shopMesh.receiveShadow = true;
+            scene.add(shopMesh);
+            
+            // سقف
+            const roofMat = new THREE.MeshStandardMaterial({
+                color: 0xcc3333,
+                roughness: 0.4,
+                metalness: 0.3
+            });
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 0.8, 4), roofMat);
+            roof.position.set(x, 2.5, z);
+            roof.rotation.y = Math.PI/4;
+            roof.castShadow = true;
+            scene.add(roof);
+            
+            // چراغ‌های فروشگاه
+            const lightMat = new THREE.MeshStandardMaterial({
+                color: 0xffdd44,
+                emissive: 0xff8800,
+                emissiveIntensity: 0.3
+            });
+            for (let j = -1; j <= 1; j += 2) {
+                const light = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.15, 8, 8),
+                    lightMat
+                );
+                light.position.set(x + j * 1.2, 1.0, z);
+                scene.add(light);
+            }
+            
+            // برچسب 🏪
+            const labelCanvas = document.createElement('canvas');
+            labelCanvas.width = 128;
+            labelCanvas.height = 128;
+            const ctx = labelCanvas.getContext('2d');
+            ctx.fillStyle = '#ffdd44';
+            ctx.font = 'bold 80px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+            ctx.shadowBlur = 10;
+            ctx.fillText('🏪', 64, 68);
+            const labelTex = new THREE.CanvasTexture(labelCanvas);
+            const labelMat = new THREE.SpriteMaterial({ 
+                map: labelTex, 
+                transparent: true, 
+                depthTest: false,
+                sizeAttenuation: true
+            });
+            const label = new THREE.Sprite(labelMat);
+            label.scale.set(2, 2, 1);
+            label.position.set(x, 3.5, z);
+            scene.add(label);
+            
+            shopPositions[i].mesh = shopMesh;
+            shopPositions[i].label = label;
+        }
+
+        // ---- بازیکن (پیاده با جزئیات بیشتر) ----
+        const playerGroup = new THREE.Group();
+        
+        // بدن با تکسچر
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0x4a7a9c,
+            roughness: 0.4,
+            metalness: 0.1
+        });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 1.2, 8), bodyMat);
+        body.position.y = 0.6;
+        body.castShadow = true;
+        playerGroup.add(body);
+        
+        // شلوار
+        const pantsMat = new THREE.MeshStandardMaterial({
+            color: 0x2a3a4a,
+            roughness: 0.8
+        });
+        const pants = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.7, 0.4, 8), pantsMat);
+        pants.position.y = 0.15;
+        playerGroup.add(pants);
+        
+        // سر با تکسچر پوست
+        const headMat = new THREE.MeshStandardMaterial({
+            color: 0xf0d5b0,
+            roughness: 0.3,
+            metalness: 0.0
+        });
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), headMat);
+        head.position.set(0, 1.4, 0.25);
+        head.castShadow = true;
+        playerGroup.add(head);
+        
+        // کلاه
+        const hatMat = new THREE.MeshStandardMaterial({
+            color: 0xcc3333,
+            roughness: 0.6
+        });
+        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.3, 8), hatMat);
+        hat.position.set(0, 1.7, 0.25);
+        playerGroup.add(hat);
+        
+        // چشم‌ها
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1f2f1f });
+        const eyeGeom = new THREE.SphereGeometry(0.08, 8, 8);
+        const eyeL = new THREE.Mesh(eyeGeom, eyeMat);
+        eyeL.position.set(-0.18, 1.5, 0.55);
+        playerGroup.add(eyeL);
+        const eyeR = new THREE.Mesh(eyeGeom, eyeMat);
+        eyeR.position.set(0.18, 1.5, 0.55);
+        playerGroup.add(eyeR);
+        
+        // کفش‌ها
+        const shoeMat = new THREE.MeshStandardMaterial({
+            color: 0x1a1a1a,
+            roughness: 0.9
+        });
+        const shoePos = [[-0.3, 0.0, 0.25], [0.3, 0.0, 0.25], [-0.3, 0.0, -0.25], [0.3, 0.0, -0.25]];
+        shoePos.forEach(pos => {
+            const shoe = new THREE.Mesh(
+                new THREE.SphereGeometry(0.15, 6, 6),
+                shoeMat
+            );
+            shoe.position.set(pos[0], pos[1], pos[2]);
+            shoe.scale.set(1, 0.4, 1.5);
+            playerGroup.add(shoe);
+        });
+
+        playerGroup.position.set(0, 0.2, 0);
+        scene.add(playerGroup);
+
+        // ---- سیستم فیزیک ----
+        const carPhysics = {
+            velocity: 0,
+            maxSpeed: 0,
+            acceleration: 0.08,
+            friction: 0.97,
+            brakeForce: 0.05,
+            turnSpeed: 0.04,
+            driftFactor: 0.92,
+            tiltAngle: 0,
+            weight: 1.0
+        };
+
+        const playerPhysics = {
+            velocityX: 0,
+            velocityZ: 0,
+            velocityY: 0,
+            friction: 0.85,
+            acceleration: 0.04,
+            maxSpeed: 0.2,
+            jumpPower: 0.4,
+            gravity: -0.03,
+            isGrounded: true
+        };
+
+        // ---- متغیرهای ماشین ----
+        let currentCarMesh = null;
+        let dustParticles = [];
+
+        // ---- ذرات گرد و غبار ----
+        function createDustParticle(position, rotation) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            gradient.addColorStop(0, 'rgba(200, 180, 150, 0.6)');
+            gradient.addColorStop(0.5, 'rgba(180, 160, 130, 0.3)');
+            gradient.addColorStop(1, 'rgba(150, 130, 100, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 32, 32);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.NormalBlending
+            });
+            const sprite = new THREE.Sprite(material);
+            
+            const angle = -rotation + Math.PI + (Math.random() - 0.5) * 0.5;
+            const dist = 0.5 + Math.random() * 1.5;
+            sprite.position.set(
+                position.x + Math.sin(angle) * dist,
+                0.1 + Math.random() * 0.2,
+                position.z + Math.cos(angle) * dist
+            );
+            
+            const size = 0.3 + Math.random() * 0.5;
+            sprite.scale.set(size, size, 1);
+            
+            scene.add(sprite);
+            
+            return {
+                sprite: sprite,
+                life: 1.0,
+                decay: 0.01 + Math.random() * 0.02,
+                vx: (Math.random() - 0.5) * 0.02,
+                vz: (Math.random() - 0.5) * 0.02,
+                vy: 0.01 + Math.random() * 0.02
+            };
+        }
+
+        function updateDustParticles() {
+            for (let i = dustParticles.length - 1; i >= 0; i--) {
+                const p = dustParticles[i];
+                p.life -= p.decay;
+                p.sprite.position.y += p.vy;
+                p.sprite.position.x += p.vx;
+                p.sprite.position.z += p.vz;
+                const scale = p.sprite.scale.x * (1 + (1 - p.life) * 0.5);
+                p.sprite.scale.set(scale, scale, 1);
+                p.sprite.material.opacity = p.life * 0.6;
+                
+                if (p.life <= 0) {
+                    scene.remove(p.sprite);
+                    dustParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function spawnDust(position, rotation, speed) {
+            if (Math.abs(speed) < 0.5) return;
+            const count = Math.floor(Math.abs(speed) * 3) + 1;
+            for (let i = 0; i < Math.min(count, 5); i++) {
+                const p = createDustParticle(position, rotation);
+                dustParticles.push(p);
+            }
+        }
+
+        // ---- ساخت ماشین پیشرفته ----
+        function createAdvancedCar(carId) {
+            const data = CARS_DATA.find(c => c.id === carId);
+            if (!data) return null;
+            
+            const group = new THREE.Group();
+            const color = data.color;
+            
+            // بدنه اصلی با انحنا
+            const bodyShape = new THREE.Shape();
+            bodyShape.moveTo(-0.9, -1.5);
+            bodyShape.quadraticCurveTo(-1.0, -0.5, -0.9, 0.5);
+            bodyShape.quadraticCurveTo(-0.8, 1.3, -0.5, 1.5);
+            bodyShape.quadraticCurveTo(0, 1.7, 0.5, 1.5);
+            bodyShape.quadraticCurveTo(0.8, 1.3, 0.9, 0.5);
+            bodyShape.quadraticCurveTo(1.0, -0.5, 0.9, -1.5);
+            bodyShape.quadraticCurveTo(0, -1.7, -0.9, -1.5);
+            
+            const extrudeSettings = {
+                steps: 2,
+                depth: 0.7,
+                bevelEnabled: true,
+                bevelThickness: 0.1,
+                bevelSize: 0.05,
+                bevelSegments: 4
+            };
+            
+            const bodyGeom = new THREE.ExtrudeGeometry(bodyShape, extrudeSettings);
+            const bodyMat = new THREE.MeshPhysicalMaterial({
+                color: color,
+                roughness: 0.2,
+                metalness: 0.8,
+                envMapIntensity: 1.0,
+                clearcoat: 0.3,
+                clearcoatRoughness: 0.2
+            });
+            const bodyMesh = new THREE.Mesh(bodyGeom, bodyMat);
+            bodyMesh.position.set(0, 0.2, 0);
+            bodyMesh.rotation.x = Math.PI / 2;
+            bodyMesh.castShadow = true;
+            bodyMesh.receiveShadow = true;
+            group.add(bodyMesh);
+            
+            // شیشه‌ها
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0x88ccff,
+                metalness: 0.1,
+                roughness: 0.05,
+                transparent: true,
+                opacity: 0.5,
+                envMapIntensity: 0.5,
+                clearcoat: 0.1
+            });
+            
+            const windshield = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.3, 0.5),
+                glassMat
+            );
+            windshield.position.set(0, 0.6, -0.9);
+            windshield.rotation.x = -0.3;
+            group.add(windshield);
+            
+            const rearGlass = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.3, 0.4),
+                glassMat
+            );
+            rearGlass.position.set(0, 0.6, 1.1);
+            rearGlass.rotation.x = 0.3;
+            group.add(rearGlass);
+            
+            // چراغ‌های جلو با نور
+            const headlightMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffaa,
+                emissive: 0xffdd44,
+                emissiveIntensity: 0.8,
+                transparent: true,
+                opacity: 0.9,
+                roughness: 0.1
+            });
+            
+            const headlightPos = [[-0.4, 0.2, -1.55], [0.4, 0.2, -1.55]];
+            headlightPos.forEach(pos => {
+                const light = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.15, 12, 12),
+                    headlightMat
+                );
+                light.position.set(pos[0], pos[1], pos[2]);
+                group.add(light);
+            });
+            
+            // چراغ‌های عقب
+            const taillightMat = new THREE.MeshPhysicalMaterial({
+                color: 0xff2222,
+                emissive: 0xff0000,
+                emissiveIntensity: 0.5,
+                roughness: 0.3
+            });
+            
+            const taillightPos = [[-0.4, 0.2, 1.55], [0.4, 0.2, 1.55]];
+            taillightPos.forEach(pos => {
+                const light = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.12, 12, 12),
+                    taillightMat
+                );
+                light.position.set(pos[0], pos[1], pos[2]);
+                group.add(light);
+            });
+            
+            // چرخ‌ها با جزئیات
+            function createWheel(x, z) {
+                const wheelGroup = new THREE.Group();
+                
+                const tireMat = new THREE.MeshPhysicalMaterial({
+                    color: 0x1a1a1a,
+                    roughness: 0.9,
+                    metalness: 0.0
+                });
+                const tire = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.3, 0.1, 8, 12),
+                    tireMat
+                );
+                tire.rotation.y = Math.PI / 2;
+                wheelGroup.add(tire);
+                
+                const rimMat = new THREE.MeshPhysicalMaterial({
+                    color: 0xcccccc,
+                    metalness: 0.9,
+                    roughness: 0.1,
+                    envMapIntensity: 0.5
+                });
+                const rim = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.2, 0.2, 0.1, 12),
+                    rimMat
+                );
+                rim.rotation.x = Math.PI / 2;
+                wheelGroup.add(rim);
+                
+                // پره‌های رینگ
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i / 5) * Math.PI * 2;
+                    const spoke = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.02, 0.02, 0.18),
+                        rimMat
+                    );
+                    spoke.position.set(Math.sin(angle) * 0.15, 0, Math.cos(angle) * 0.15);
+                    spoke.rotation.y = angle;
+                    wheelGroup.add(spoke);
+                }
+                
+                wheelGroup.position.set(x, 0.1, z);
+                return wheelGroup;
+            }
+            
+            group.add(createWheel(-0.75, -1.2));
+            group.add(createWheel(0.75, -1.2));
+            group.add(createWheel(-0.75, 1.2));
+            group.add(createWheel(0.75, 1.2));
+            
+            // اسپویلر برای ماشین‌های سریع
+            if (data.speed > 110) {
+                const spoilerMat = new THREE.MeshPhysicalMaterial({
+                    color: 0x222222,
+                    metalness: 0.5,
+                    roughness: 0.2
+                });
+                const spoiler = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.9, 0.05, 0.3),
+                    spoilerMat
+                );
+                spoiler.position.set(0, 0.7, 1.7);
+                group.add(spoiler);
+                
+                for (let x of [-0.3, 0.3]) {
+                    const leg = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.05, 0.2, 0.05),
+                        spoilerMat
+                    );
+                    leg.position.set(x, 0.5, 1.7);
+                    group.add(leg);
+                }
+            }
+            
+            // اگزوز
+            const exhaustMat = new THREE.MeshPhysicalMaterial({
+                color: 0x444444,
+                metalness: 0.7,
+                roughness: 0.3
+            });
+            const exhaust = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.08, 0.15, 8),
+                exhaustMat
+            );
+            exhaust.rotation.x = Math.PI / 2;
+            exhaust.position.set(-0.2, 0.1, 1.75);
+            group.add(exhaust);
+            
+            const exhaust2 = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.08, 0.15, 8),
+                exhaustMat
+            );
+            exhaust2.rotation.x = Math.PI / 2;
+            exhaust2.position.set(0.2, 0.1, 1.75);
+            group.add(exhaust2);
+            
+            return group;
+        }
+
+        // ---- جعبه‌های سکه با انیمیشن ----
+        let coinBoxes = [];
+        
+        function createCoinBox(x, z) {
+            const group = new THREE.Group();
+            
+            // جعبه اصلی با تکسچر
+            const boxMat = new THREE.MeshPhysicalMaterial({
+                color: 0x2288ff,
+                emissive: 0x0044aa,
+                emissiveIntensity: 0.2,
+                metalness: 0.3,
+                roughness: 0.4,
+                clearcoat: 0.3
+            });
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), boxMat);
+            box.castShadow = true;
+            box.receiveShadow = true;
+            group.add(box);
+            
+            // نوارهای طلایی
+            const stripeMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffd700,
+                metalness: 0.8,
+                roughness: 0.2,
+                emissive: 0xff8800,
+                emissiveIntensity: 0.1
+            });
+            for (let i = -1; i <= 1; i += 2) {
+                const stripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.85, 0.05, 0.05),
+                    stripeMat
+                );
+                stripe.position.set(0, i * 0.2, 0.45);
+                group.add(stripe);
+                const stripe2 = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.85, 0.05, 0.05),
+                    stripeMat
+                );
+                stripe2.position.set(0, i * 0.2, -0.45);
+                group.add(stripe2);
+            }
+            
+            // علامت سکه
+            const coinMat = new THREE.SpriteMaterial({
+                map: new THREE.CanvasTexture((() => {
+                    const c = document.createElement('canvas');
+                    c.width = 64;
+                    c.height = 64;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#ffd700';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                    ctx.shadowBlur = 5;
+                    ctx.fillText('🪙', 32, 36);
+                    return c;
+                })()),
+                transparent: true,
+                depthTest: false,
+                sizeAttenuation: true
+            });
+            const coinSprite = new THREE.Sprite(coinMat);
+            coinSprite.scale.set(0.8, 0.8, 1);
+            coinSprite.position.y = 0.6;
+            group.add(coinSprite);
+            
+            group.position.set(x, 0.1, z);
+            scene.add(group);
+            
+            return {
+                group: group,
+                x: x,
+                z: z,
+                active: true,
+                bobPhase: Math.random() * Math.PI * 2,
+                rotSpeed: 0.01 + Math.random() * 0.02
+            };
+        }
+
+        function spawnCoinBox() {
+            if (coinBoxes.filter(b => b.active).length >= 3) return;
+            let x, z, tooClose = true;
+            let attempts = 0;
+            while (tooClose && attempts < 100) {
+                x = (Math.random() - 0.5) * 50;
+                z = (Math.random() - 0.5) * 50;
+                tooClose = coinBoxes.some(b => b.active && Math.hypot(b.x - x, b.z - z) < 5) ||
+                          (Math.abs(x) < 5 && Math.abs(z) < 5) ||
+                          obstacles.some(o => Math.abs(o.x - x) < o.halfWidth + 1 && Math.abs(o.z - z) < o.halfDepth + 1);
+                attempts++;
+            }
+            const box = createCoinBox(x, z);
+            coinBoxes.push(box);
+            showToast('🪙 جعبه سکه در شهر ظاهر شد!');
+        }
+
+        function collectCoinBox(box) {
+            if (!box.active) return;
+            box.active = false;
+            scene.remove(box.group);
+            const reward = Math.floor(Math.random() * 301) + 50;
+            coins += reward;
+            scoreSpan.textContent = coins;
+            showToast(`🪙 +${reward} سکه!`);
+            const idx = coinBoxes.indexOf(box);
+            if (idx > -1) coinBoxes.splice(idx, 1);
+        }
+
+        // ---- ورود/خروج از ماشین ----
+        function enterCar(carId) {
+            if (isDriving) return;
+            const data = CARS_DATA.find(c => c.id === carId);
+            if (!data) return;
+            
+            playerGroup.visible = false;
+            
+            const carGroup = createAdvancedCar(carId);
+            if (!carGroup) return;
+            
+            carGroup.position.copy(playerGroup.position);
+            carGroup.position.y = 0.1;
+            carGroup.rotation.y = playerGroup.rotation.y;
+            scene.add(carGroup);
+            
+            currentCarMesh = carGroup;
+            currentCarId = carId;
+            isDriving = true;
+            
+            // تنظیم فیزیک ماشین
+            carPhysics.maxSpeed = data.speed / 100;
+            carPhysics.weight = data.weight || 1.0;
+            carPhysics.driftFactor = data.drift || 0.92;
+            carPhysics.velocity = 0;
+            
+            jumpBtn.style.display = 'none';
+            exitBtn.style.display = 'flex';
+            speedMeter.style.display = 'block';
+            
+            showToast(`🚗 سوار ${data.name} شدی!`);
+        }
+
+        function exitCar() {
+            if (!isDriving || !currentCarMesh) return;
+            
+            playerGroup.position.copy(currentCarMesh.position);
+            playerGroup.position.y = 0.2;
+            playerGroup.rotation.y = currentCarMesh.rotation.y;
+            playerGroup.visible = true;
+            
+            scene.remove(currentCarMesh);
+            currentCarMesh = null;
+            currentCarId = null;
+            isDriving = false;
+            
+            jumpBtn.style.display = 'flex';
+            exitBtn.style.display = 'none';
+            speedMeter.style.display = 'none';
+            
+            showToast('🚶 از ماشین پیاده شدی');
+        }
+
+        // ---- برخورد با موانع ----
+        function checkCollisions() {
+            const pos = isDriving ? currentCarMesh.position : playerGroup.position;
+            const radius = isDriving ? 1.4 : 0.8;
+            
+            for (let obs of obstacles) {
+                const closestX = Math.max(obs.x - obs.halfWidth, Math.min(pos.x, obs.x + obs.halfWidth));
+                const closestZ = Math.max(obs.z - obs.halfDepth, Math.min(pos.z, obs.z + obs.halfDepth));
+                
+                const dx = pos.x - closestX;
+                const dz = pos.z - closestZ;
+                const dist = Math.hypot(dx, dz);
+                
+                if (dist < radius) {
+                    const angle = Math.atan2(dz, dx);
+                    const pushX = Math.cos(angle) * (radius - dist);
+                    const pushZ = Math.sin(angle) * (radius - dist);
+                    
+                    pos.x += pushX;
+                    pos.z += pushZ;
+                    
+                    if (isDriving) {
+                        carPhysics.velocity *= 0.6;
+                    } else {
+                        playerPhysics.velocityX *= 0.5;
+                        playerPhysics.velocityZ *= 0.5;
+                    }
+                }
+            }
+        }
+
+        // ---- جمع‌آوری سکه ----
+        function checkCoinCollection() {
+            const pos = isDriving ? currentCarMesh.position : playerGroup.position;
+            coinBoxes.forEach(box => {
+                if (!box.active) return;
+                const dist = Math.hypot(pos.x - box.x, pos.z - box.z);
+                if (dist < 1.5) {
+                    collectCoinBox(box);
+                }
+            });
+        }
+
+        // ---- فروشگاه ----
+        function checkShopInteraction() {
+            const pos = isDriving ? currentCarMesh.position : playerGroup.position;
+            for (let shop of shopPositions) {
+                const dist = Math.hypot(pos.x - shop.x, pos.z - shop.z);
+                if (dist < 3) {
+                    openShop();
+                    break;
+                }
+            }
+        }
+
+        // ---- مودال‌ها ----
+        function openShop() {
+            shopList.innerHTML = '';
+            CARS_DATA.forEach(car => {
+                const owned = ownedCars.includes(car.id);
+                const div = document.createElement('div');
+                div.className = 'car-item';
+                div.innerHTML = `
+                    <div class="info">
+                        <strong>${car.name}</strong>
+                        <span>⚡سرعت ${car.speed} · 🛑ترمز ${car.brake} · 💪قدرت ${car.power}</span>
+                    </div>
+                    <span class="price">🪙 ${car.price}</span>
+                    <button ${owned ? 'disabled' : ''} data-id="${car.id}">
+                        ${owned ? '✅ خریداری شده' : 'خرید'}
+                    </button>
+                `;
+                shopList.appendChild(div);
+                const btn = div.querySelector('button');
+                if (!owned) {
+                    btn.addEventListener('click', () => {
+                        if (coins >= car.price) {
+                            coins -= car.price;
+                            scoreSpan.textContent = coins;
+                            ownedCars.push(car.id);
+                            showToast(`✅ ${car.name} خریداری شد!`);
+                            openShop();
+                        } else {
+                            showToast('❌ سکه کافی نیست!');
+                        }
+                    });
+                }
+            });
+            shopModal.classList.add('active');
+        }
+
+        function openGarage() {
+            garageList.innerHTML = '';
+            if (ownedCars.length === 0) {
+                garageList.innerHTML = '<p style="text-align:center;padding:20px;">🚫 هنوز ماشینی نداری!</p>';
+            } else {
+                ownedCars.forEach(carId => {
+                    const data = CARS_DATA.find(c => c.id === carId);
+                    if (!data) return;
+                    const div = document.createElement('div');
+                    div.className = 'car-item';
+                    div.innerHTML = `
+                        <div class="info">
+                            <strong>${data.name}</strong>
+                            <span>⚡${data.speed} · 🛑${data.brake} · 💪${data.power}</span>
+                        </div>
+                        <button data-id="${carId}">🚗 سوار شدن</button>
+                    `;
+                    garageList.appendChild(div);
+                    const btn = div.querySelector('button');
+                    btn.addEventListener('click', () => {
+                        if (isDriving) exitCar();
+                        enterCar(carId);
+                        garageModal.classList.remove('active');
+                    });
+                });
+            }
+            garageModal.classList.add('active');
+        }
+
+        closeShop.addEventListener('click', () => shopModal.classList.remove('active'));
+        closeGarage.addEventListener('click', () => garageModal.classList.remove('active'));
+
+        // ---- Toast ----
+        let toastTimeout = null;
+        function showToast(text) {
+            toastEl.textContent = text;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 3000);
+        }
+
+        // ---- کنترل‌ها ----
+        const keys = { up: false, down: false, left: false, right: false, jump: false };
+
+        function handleJump() {
+            if (isDriving) return;
+            if (playerPhysics.isGrounded) {
+                playerPhysics.velocityY = playerPhysics.jumpPower;
+                playerPhysics.isGrounded = false;
+            }
+        }
+
+        jumpBtn.addEventListener('click', (e) => { e.stopPropagation(); handleJump(); });
+        jumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); handleJump(); }, { passive: false });
+
+        exitBtn.addEventListener('click', (e) => { e.stopPropagation(); exitCar(); });
+        exitBtn.addEventListener('touchstart', (e) => { e.preventDefault(); exitCar(); }, { passive: false });
+
+        ['up','down','left','right'].forEach(dir => {
+            const btn = document.getElementById(dir + 'Btn');
+            btn.addEventListener('mousedown', (e) => { e.stopPropagation(); keys[dir] = true; });
+            btn.addEventListener('mouseup', (e) => { e.stopPropagation(); keys[dir] = false; });
+            btn.addEventListener('mouseleave', () => { keys[dir] = false; });
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[dir] = true; }, { passive: false });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[dir] = false; }, { passive: false });
+            btn.addEventListener('touchcancel', () => { keys[dir] = false; });
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Space') { e.preventDefault(); handleJump(); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); keys.up = true; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); keys.down = true; }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); keys.left = true; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); keys.right = true; }
+            if (e.key === 'e' || e.key === 'E') { e.preventDefault(); if (isDriving) exitCar(); }
+            if (e.key === 'g' || e.key === 'G') { e.preventDefault(); openGarage(); }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowUp') { e.preventDefault(); keys.up = false; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); keys.down = false; }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); keys.left = false; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); keys.right = false; }
+        });
+
+        // ---- دوربین ----
+        let cameraAngle = 0;
+        let cameraDistance = 12;
+        let cameraHeight = 8;
+        let isDragging = false;
+        let prevMouseX = 0;
+        let prevMouseY = 0;
+
+        function updateCamera(targetPos) {
+            const offsetX = Math.sin(cameraAngle) * cameraDistance;
+            const offsetZ = Math.cos(cameraAngle) * cameraDistance;
+            
+            const idealX = targetPos.x + offsetX;
+            const idealZ = targetPos.z + offsetZ;
+            const idealY = targetPos.y + cameraHeight;
+            
+            camera.position.x += (idealX - camera.position.x) * 0.05;
+            camera.position.z += (idealZ - camera.position.z) * 0.05;
+            camera.position.y += (idealY - camera.position.y) * 0.05;
+            
+            const lookTarget = new THREE.Vector3(
+                targetPos.x,
+                targetPos.y + 1.5,
+                targetPos.z
+            );
+            camera.lookAt(lookTarget);
+        }
+
+        renderer.domElement.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            prevMouseX = e.clientX;
+            prevMouseY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaX = e.clientX - prevMouseX;
+                const deltaY = e.clientY - prevMouseY;
+                
+                cameraAngle -= deltaX * 0.005;
+                cameraHeight += deltaY * 0.02;
+                cameraHeight = Math.max(3, Math.min(15, cameraHeight));
+                
+                prevMouseX = e.clientX;
+                prevMouseY = e.clientY;
+            }
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        renderer.domElement.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                prevMouseX = e.touches[0].clientX;
+                prevMouseY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchmove', (e) => {
+            if (isDragging && e.touches.length === 1) {
+                const deltaX = e.touches[0].clientX - prevMouseX;
+                const deltaY = e.touches[0].clientY - prevMouseY;
+                
+                cameraAngle -= deltaX * 0.005;
+                cameraHeight += deltaY * 0.02;
+                cameraHeight = Math.max(3, Math.min(15, cameraHeight));
+                
+                prevMouseX = e.touches[0].clientX;
+                prevMouseY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchend', () => { isDragging = false; }, { passive: true });
+
+        window.addEventListener('wheel', (e) => {
+            cameraDistance += e.deltaY * 0.01;
+            cameraDistance = Math.max(4, Math.min(20, cameraDistance));
+        }, { passive: true });
+
+        // ---- حلقه اصلی بازی ----
+        let frame = 0;
+        let lastTime = 0;
+        let boxSpawnCounter = 0;
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            
+            const delta = (time - lastTime) / 1000;
+            lastTime = time;
+            frame++;
+            
+            // روز/شب
+            timeOfDay += 0.001;
+            const dayFactor = Math.sin(timeOfDay);
+            const skyColor = new THREE.Color(0x87CEEB).lerp(new THREE.Color(0x0a0a2a), (dayFactor + 1) / 2);
+            scene.background = skyColor;
+            scene.fog.color = skyColor;
+            
+            // نور خورشید
+            const sunAngle = timeOfDay;
+            sunLight.position.set(
+                Math.cos(sunAngle) * 50,
+                30 + Math.sin(sunAngle) * 30,
+                Math.sin(sunAngle) * 30
+            );
+            sunLight.intensity = 0.8 + Math.sin(sunAngle) * 0.7;
+            
+            // اسپاون جعبه سکه
+            boxSpawnCounter++;
+            if (boxSpawnCounter > 3600) {
+                spawnCoinBox();
+                boxSpawnCounter = 0;
+            }
+            
+            // انیمیشن جعبه‌ها
+            coinBoxes.forEach(box => {
+                if (!box.active) return;
+                box.bobPhase += 0.03;
+                box.group.position.y = 0.1 + Math.sin(box.bobPhase) * 0.1;
+                box.group.rotation.y += box.rotSpeed;
+            });
+            
+            // ---- فیزیک ----
+            if (isDriving && currentCarMesh) {
+                // فیزیک ماشین
+                const data = CARS_DATA.find(c => c.id === currentCarId);
+                if (data) {
+                    const maxSpeed = data.speed / 100;
+                    
+                    if (keys.up) {
+                        carPhysics.velocity += carPhysics.acceleration * delta * 60 * (1 / carPhysics.weight);
+                    } else if (keys.down) {
+                        carPhysics.velocity -= carPhysics.brakeForce * delta * 60 * 2;
+                    } else {
+                        carPhysics.velocity *= carPhysics.friction;
+                    }
+                    
+                    carPhysics.velocity = Math.max(-maxSpeed * 0.5, Math.min(maxSpeed, carPhysics.velocity));
+                    
+                    if (Math.abs(carPhysics.velocity) < 0.001) {
+                        carPhysics.velocity = 0;
+                    }
+                    
+                    // حرکت
+                    const moveX = Math.sin(currentCarMesh.rotation.y) * carPhysics.velocity;
+                    const moveZ = Math.cos(currentCarMesh.rotation.y) * carPhysics.velocity;
+                    
+                    // فرمان
+                    if (Math.abs(carPhysics.velocity) > 0.01) {
+                        const turnSpeed = carPhysics.turnSpeed * (1 + Math.abs(carPhysics.velocity) * 0.5);
+                        if (keys.left) {
+                            currentCarMesh.rotation.y += turnSpeed * (carPhysics.velocity > 0 ? 1 : -1);
+                        }
+                        if (keys.right) {
+                            currentCarMesh.rotation.y -= turnSpeed * (carPhysics.velocity > 0 ? 1 : -1);
+                        }
+                    }
+                    
+                    // دریفت
+                    if (Math.abs(carPhysics.velocity) > maxSpeed * 0.5 && (keys.left || keys.right)) {
+                        const driftAngle = (keys.left ? 1 : -1) * 0.03 * Math.abs(carPhysics.velocity);
+                        currentCarMesh.rotation.y += driftAngle;
+                        carPhysics.velocity *= carPhysics.driftFactor;
+                    }
+                    
+                    // کج شدن
+                    if (keys.left) {
+                        carPhysics.tiltAngle += 0.02;
+                    } else if (keys.right) {
+                        carPhysics.tiltAngle -= 0.02;
+                    } else {
+                        carPhysics.tiltAngle *= 0.9;
+                    }
+                    carPhysics.tiltAngle = Math.max(-0.15, Math.min(0.15, carPhysics.tiltAngle));
+                    
+                    currentCarMesh.rotation.z = carPhysics.tiltAngle;
+                    currentCarMesh.rotation.x = -carPhysics.tiltAngle * 0.3;
+                    
+                    // حرکت
+                    currentCarMesh.position.x += moveX;
+                    currentCarMesh.position.z += moveZ;
+                    
+                    // محدودیت
+                    const limit = 40;
+                    currentCarMesh.position.x = Math.max(-limit, Math.min(limit, currentCarMesh.position.x));
+                    currentCarMesh.position.z = Math.max(-limit, Math.min(limit, currentCarMesh.position.z));
+                    
+                    // اسپاون ذرات گرد و غبار
+                    if (Math.abs(carPhysics.velocity) > 0.3) {
+                        spawnDust(
+                            currentCarMesh.position,
+                            currentCarMesh.rotation.y,
+                            Math.abs(carPhysics.velocity)
+                        );
+                    }
+                    
+                    // نمایش سرعت
+                    const speedKmh = Math.round(Math.abs(carPhysics.velocity) * 100);
+                    speedSpan.textContent = speedKmh;
+                }
+                
+            } else {
+                // فیزیک پیاده
+                playerPhysics.velocityY += playerPhysics.gravity * delta * 60;
+                playerGroup.position.y += playerPhysics.velocityY * delta * 60;
+                
+                if (playerGroup.position.y <= 0.2) {
+                    playerGroup.position.y = 0.2;
+                    playerPhysics.velocityY = 0;
+                    playerPhysics.isGrounded = true;
+                }
+                
+                let targetVX = 0, targetVZ = 0;
+                if (keys.up) targetVZ = -playerPhysics.maxSpeed;
+                if (keys.down) targetVZ = playerPhysics.maxSpeed;
+                if (keys.left) targetVX = -playerPhysics.maxSpeed;
+                if (keys.right) targetVX = playerPhysics.maxSpeed;
+                
+                playerPhysics.velocityX += (targetVX - playerPhysics.velocityX) * playerPhysics.acceleration * delta * 60;
+                playerPhysics.velocityZ += (targetVZ - playerPhysics.velocityZ) * playerPhysics.acceleration * delta * 60;
+                
+                if (!keys.up && !keys.down) playerPhysics.velocityZ *= playerPhysics.friction;
+                if (!keys.left && !keys.right) playerPhysics.velocityX *= playerPhysics.friction;
+                
+                const speed = Math.hypot(playerPhysics.velocityX, playerPhysics.velocityZ);
+                if (speed > playerPhysics.maxSpeed) {
+                    playerPhysics.velocityX = (playerPhysics.velocityX / speed) * playerPhysics.maxSpeed;
+                    playerPhysics.velocityZ = (playerPhysics.velocityZ / speed) * playerPhysics.maxSpeed;
+                }
+                
+                playerGroup.position.x += playerPhysics.velocityX * delta * 60;
+                playerGroup.position.z += playerPhysics.velocityZ * delta * 60;
+                
+                if (Math.abs(playerPhysics.velocityX) > 0.01 || Math.abs(playerPhysics.velocityZ) > 0.01) {
+                    const targetAngle = Math.atan2(playerPhysics.velocityX, playerPhysics.velocityZ);
+                    playerGroup.rotation.y = targetAngle;
+                }
+                
+                const limit = 40;
+                playerGroup.position.x = Math.max(-limit, Math.min(limit, playerGroup.position.x));
+                playerGroup.position.z = Math.max(-limit, Math.min(limit, playerGroup.position.z));
+            }
+            
+            // برخورد
+            checkCollisions();
+            
+            // جمع‌آوری سکه
+            checkCoinCollection();
+            
+            // فروشگاه
+            if (frame % 10 === 0) checkShopInteraction();
+            
+            // بروزرسانی ذرات
+            updateDustParticles();
+            
+            // دوربین
+            const target = isDriving ? currentCarMesh.position : playerGroup.position;
+            updateCamera(target);
+            
+            // رندر با پست‌پروسس
+            composer.render();
+        }
+
+        // ---- ریسایز ----
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ---- شروع ----
+        showToast('🚗 به ایران گیم خوش آمدی! سکه جمع کن و ماشین بخر!');
+        messageEl.textContent = '🚗 G = گاراژ · کلیک روی فروشگاه = خرید · موس = چرخش دوربین';
+        
+        // سوار شدن به ماشین اولیه
+        setTimeout(() => {
+            enterCar('pride');
+        }, 500);
+        
+        // اسپاون جعبه اولیه
+        setTimeout(spawnCoinBox, 2000);
+        setTimeout(spawnCoinBox, 4000);
+        setTimeout(spawnCoinBox, 6000);
+
+        // ---- شروع انیمیشن ----
+        animate(0);
+
+        console.log('🚗 ایران گیم نسخه حرفه‌ای راه‌اندازی شد!');
+        console.log('🎮 کنترل‌ها: WASD یا کلیدهای جهت‌دار، Space = پرش، G = گاراژ');
+        console.log('🪙 سکه جمع کن، ماشین بخر و شهر رو کشف کن!');
+    </script>
+</body>
+</html>
